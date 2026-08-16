@@ -1,0 +1,52 @@
+# ============================================================
+# Password Manager — Apache Configuration
+# Place this file in the project root directory.
+# Requires mod_rewrite to be enabled.
+# ============================================================
+
+Options -Indexes
+Options -ExecCGI
+
+# ── Security Headers ─────────────────────────────────────────
+<IfModule mod_headers.c>
+    Header always set X-Frame-Options "DENY"
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-XSS-Protection "1; mode=block"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Content-Security-Policy "default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self' 'unsafe-inline'; img-src 'self' data:;"
+
+
+  # Header always set Content-Security-Policy "default-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self'; img-src 'self' data:;"
+</IfModule>
+
+# ── Deny direct access to sensitive files ────────────────────
+<FilesMatch "\.(sql|md|env|log|sh|bak|htpasswd)$">
+    Order Allow,Deny
+    Deny from all
+</FilesMatch>
+
+# ── Protect includes directory ───────────────────────────────
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Block direct access to includes/
+    RewriteRule ^includes/ - [F,L]
+
+    # Redirect bare domain to index
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^$ /index.php [L,R=302]
+</IfModule>
+
+# ── Disable directory listing ─────────────────────────────────
+<IfModule mod_autoindex.c>
+    IndexIgnore *
+</IfModule>
+
+# ── PHP Settings (override in php.ini for production) ────────
+<IfModule mod_php.c>
+    php_flag display_errors Off
+    php_flag log_errors On
+    php_value session.cookie_httponly 1
+    php_value session.cookie_samesite "Strict"
+</IfModule>
